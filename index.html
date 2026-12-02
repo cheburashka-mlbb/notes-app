@@ -1,0 +1,1105 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Заметки</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%236d4aff'/%3E%3Cpath d='M20 18h24M20 30h24M20 42h14' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#fbfaf8;--panel:#f3f1ee;--panel2:#e9e6e1;--text:#1f1e1c;--muted:#7a766f;--border:#dcd8d1;--accent:#6d4aff;--accent-soft:#ece7ff;--danger:#d23b3b;--ok:#2f9e5b;--warn:#d9902a;--code:#efece7;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+:root[data-theme=dark]{--bg:#1c1b1f;--panel:#232227;--panel2:#2d2c33;--text:#e6e3dd;--muted:#948f88;--border:#37353d;--accent:#a28bff;--accent-soft:#33295c;--danger:#ff7a7a;--ok:#5fcf8b;--warn:#f0b45a;--code:#2a2930}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{font:15px/1.5 var(--sans);background:var(--bg);color:var(--text);overflow:hidden;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+.ic{width:18px;height:18px;flex:none;display:block}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+#top{display:flex;align-items:center;gap:2px;padding:6px 8px;padding-top:max(6px,env(safe-area-inset-top));border-bottom:1px solid var(--border);background:var(--panel)}
+.ib{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;border-radius:8px;color:var(--muted);flex:none}
+.ib:hover{background:var(--panel2);color:var(--text)}
+#noteTitle{flex:1;min-width:0;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;cursor:pointer}
+#noteTitle .dim{color:var(--muted);font-weight:400}
+#status{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;padding:0 8px;white-space:nowrap}
+#status i{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+#status.s-busy i,#status.s-dirty i{background:var(--warn)}
+#status.s-busy i{animation:pulse 1s infinite}
+#status.s-error i{background:var(--danger)}
+#status.s-error{color:var(--danger)}
+#status.s-off i{background:var(--muted)}
+@keyframes pulse{50%{opacity:.3}}
+#main{flex:1;display:flex;min-height:0;position:relative}
+#side{width:272px;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;min-height:0;flex:none}
+.sidehead{display:flex;gap:4px;padding:8px}
+#q{flex:1;min-width:0;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:8px;padding:7px 10px;font:inherit;outline:0}
+#q:focus,.inp:focus{border-color:var(--accent)}
+.list{flex:1;overflow:auto;padding:0 6px 8px}
+.row{display:flex;align-items:center;gap:6px;padding:5px 8px;padding-left:calc(8px + var(--d,0)*14px);border-radius:7px;cursor:pointer;white-space:nowrap;color:var(--text);user-select:none}
+.row:hover{background:var(--panel2)}
+.row.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.row span{overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.row .ic{width:15px;height:15px;color:var(--muted)}
+.row.active .ic{color:var(--accent)}
+.row .dot{width:7px;height:7px;border-radius:50%;background:var(--warn);flex:none}
+.res{display:block;padding:7px 8px;border-radius:7px;cursor:pointer}
+.res:hover{background:var(--panel2)}
+.res b{display:block;font-weight:600}
+.res small{display:block;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.res mark{background:var(--accent-soft);color:inherit;border-radius:3px}
+.empty{color:var(--muted);padding:8px 10px;margin:0}
+#tagsec{border-top:1px solid var(--border);padding:6px 10px;max-height:30%;overflow:auto}
+#tagsec summary{cursor:pointer;color:var(--muted);font-size:13px;padding:2px 0}
+#tags{display:flex;flex-wrap:wrap;gap:5px;padding:6px 0}
+.sidefoot{display:flex;gap:2px;padding:6px 8px;padding-bottom:max(6px,env(safe-area-inset-bottom));border-top:1px solid var(--border)}
+#center{flex:1;display:flex;flex-direction:column;min-width:0;position:relative}
+#panes{flex:1;display:flex;min-height:0}
+#edwrap,#pvwrap{flex:1;min-width:0;min-height:0}
+#edwrap{overflow:hidden}
+#pvwrap{overflow:auto}
+.v-edit #pvwrap{display:none}
+.v-preview #edwrap{display:none}
+.v-split #edwrap{border-right:1px solid var(--border)}
+#editor{display:block;width:100%;height:100%;border:0;outline:0;resize:none;background:transparent;color:var(--text);font:16px/1.7 var(--sans);padding:20px max(20px,calc((100% - 780px)/2));tab-size:2}
+#preview{padding:20px max(20px,calc((100% - 780px)/2)) 80px;font-size:16px;line-height:1.7;overflow-wrap:anywhere}
+#preview h1,#preview h2,#preview h3,#preview h4{line-height:1.3;margin:1.3em 0 .5em}
+#preview h1{font-size:1.9em;margin-top:.2em}#preview h2{font-size:1.45em}#preview h3{font-size:1.2em}#preview h4,#preview h5,#preview h6{font-size:1em}
+#preview p{margin:.6em 0}
+#preview a{color:var(--accent)}
+#preview a.wl{text-decoration:none;border-bottom:1px solid var(--accent)}
+#preview a.wl.un{color:var(--muted);border-bottom:1px dashed var(--muted)}
+#preview a.tag,.chip{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:0 9px;font-size:.85em;text-decoration:none;line-height:1.6}
+.chip{border:0;cursor:pointer}
+#preview code{background:var(--code);border-radius:4px;padding:1px 5px;font:.88em var(--mono)}
+#preview pre{background:var(--code);border-radius:8px;padding:12px 14px;overflow:auto}
+#preview pre code{background:none;padding:0}
+#preview blockquote{margin:.8em 0;padding:.1em 1em;border-left:3px solid var(--accent);color:var(--muted)}
+#preview table{border-collapse:collapse;margin:.8em 0}
+#preview th,#preview td{border:1px solid var(--border);padding:5px 10px}
+#preview th{background:var(--panel)}
+#preview hr{border:0;border-top:1px solid var(--border);margin:1.5em 0}
+#preview img{max-width:100%;border-radius:6px}
+#preview ul,#preview ol{padding-left:1.5em;margin:.4em 0}
+#preview li.tl{list-style:none;margin-left:-1.3em}
+#preview input.task{margin-right:6px;transform:scale(1.15);accent-color:var(--accent)}
+#preview .done{color:var(--muted);text-decoration:line-through}
+#preview mark{background:#ffe97a66;color:inherit;border-radius:3px}
+.props{border:1px solid var(--border);border-radius:8px;padding:6px 12px;margin-bottom:1em;font-size:.88em;color:var(--muted);background:var(--panel)}
+.props div{display:flex;gap:10px;padding:1px 0;flex-wrap:wrap}
+.props b{min-width:70px;font-weight:600}
+#empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--muted);text-align:center;padding:20px}
+#empty .btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#info{width:262px;background:var(--panel);border-left:1px solid var(--border);overflow:auto;padding:10px 8px;flex:none}
+#info h4{margin:12px 8px 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);display:flex;justify-content:space-between}
+#info h4:first-child{margin-top:2px}
+#info .row{padding-left:8px}
+#info .none{color:var(--muted);padding:2px 8px;font-size:13px}
+#info .stat{color:var(--muted);font-size:12px;padding:14px 8px 0}
+#info .h2{padding-left:20px}#info .h3,#info .h4,#info .h5,#info .h6{padding-left:32px}
+body.hide-side #side{display:none}
+body.hide-info #info{display:none}
+#scrim{display:none}
+.btn{border:1px solid var(--border);background:var(--bg);border-radius:8px;padding:7px 14px}
+.btn:hover{background:var(--panel2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.danger{color:var(--danger)}
+.inp{width:100%;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:8px;padding:9px 11px;font:inherit;outline:0}
+.modal{position:fixed;inset:0;background:#0007;z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:max(8vh,20px) 14px 14px}
+.modal .box{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:18px;width:min(520px,100%);max-height:84vh;overflow:auto;box-shadow:0 20px 60px #0005}
+.modal .box h3{margin:0 0 10px}
+.modal.full{padding:0}
+.modal.full .box{width:100%;height:100%;max-height:none;border-radius:0;padding:0;position:relative;border:0}
+#gc{width:100%;height:100%;display:block}
+.gx{position:absolute;top:max(10px,env(safe-area-inset-top));right:10px;background:var(--panel);border:1px solid var(--border);border-radius:8px;width:36px;height:36px;display:flex;align-items:center;justify-content:center}
+.gh{position:absolute;left:14px;bottom:12px;color:var(--muted);font-size:13px}
+.btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.btns.spread{justify-content:flex-start}
+.fld{display:block;margin:10px 0}
+.fld span{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.hint{color:var(--muted);font-size:13px;margin:8px 0}
+.hint a{color:var(--accent)}
+.swl{margin-top:8px;max-height:52vh;overflow:auto}
+.swl .row.sel{background:var(--accent-soft)}
+.swl .row small{color:var(--muted);flex:none}
+.menu{position:fixed;z-index:60;background:var(--bg);border:1px solid var(--border);border-radius:10px;box-shadow:0 10px 30px #0004;padding:5px;min-width:220px;max-height:80vh;overflow:auto}
+.menu button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;padding:8px 10px;border-radius:7px;text-align:left}
+.menu button:hover{background:var(--panel2)}
+.menu button span{flex:1}
+.menu kbd{color:var(--muted);font:12px var(--sans)}
+.menu hr{border:0;border-top:1px solid var(--border);margin:4px 0}
+#ac{position:absolute;left:20px;bottom:16px;background:var(--bg);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px #0004;padding:4px;min-width:200px;max-width:80%;z-index:5}
+#ac div{padding:6px 10px;border-radius:6px;cursor:pointer}
+#ac div.sel{background:var(--accent-soft);color:var(--accent)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:10px;z-index:80;max-width:90vw;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+@media(min-width:801px){#bSide{display:none}body.hide-side #bSide{display:inline-flex}}
+@media(max-width:800px){
+  .desk{display:none!important}
+  #status span{display:none}
+  #side,#info{position:absolute;top:0;bottom:0;z-index:20;width:min(86vw,320px);transition:transform .2s;box-shadow:0 0 30px #0005}
+  #side{left:0;transform:translateX(-105%);display:flex!important}
+  #info{right:0;transform:translateX(105%);display:block!important}
+  body.show-side #side,body.show-info #info{transform:none}
+  body.show-side #scrim,body.show-info #scrim{display:block;position:absolute;inset:0;background:#0005;z-index:10}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <button class="ib" id="bSide" title="Файлы"></button>
+    <button class="ib desk" id="bBack" title="Назад"></button>
+    <button class="ib desk" id="bFwd" title="Вперёд"></button>
+    <div id="noteTitle"></div>
+    <div id="status" class="s-ok"><i></i><span></span></div>
+    <button class="ib desk" id="bSearch" title="Быстрый переход (Ctrl+O)"></button>
+    <button class="ib desk" id="bNew" title="Новая заметка"></button>
+    <button class="ib desk" id="bDaily" title="Заметка дня"></button>
+    <button class="ib desk" id="bGraph" title="Граф связей"></button>
+    <button class="ib" id="bMode" title="Редактор / просмотр"></button>
+    <button class="ib desk" id="bInfo" title="Панель справа"></button>
+    <button class="ib" id="bMore" title="Меню"></button>
+  </header>
+  <div id="main">
+    <aside id="side">
+      <div class="sidehead"><input id="q" type="search" placeholder="Поиск по заметкам и #тегам" autocomplete="off"><button class="ib" id="bNew2" title="Новая заметка"></button></div>
+      <div id="tree" class="list"></div>
+      <div id="results" class="list" hidden></div>
+      <details id="tagsec"><summary>Теги</summary><div id="tags"></div></details>
+      <div class="sidefoot"><button class="ib" id="bDaily2" title="Заметка дня"></button><button class="ib" id="bGraph2" title="Граф связей"></button><button class="ib" id="bSet" title="Настройки и синхронизация"></button></div>
+    </aside>
+    <section id="center">
+      <div id="panes" class="v-split">
+        <div id="edwrap"><textarea id="editor" spellcheck="true" placeholder="Начните писать…"></textarea></div>
+        <div id="pvwrap"><article id="preview"></article></div>
+      </div>
+      <div id="empty" hidden>
+        <div>Выберите заметку слева или создайте новую</div>
+        <div class="btns"><button class="btn primary" id="eDaily">Заметка дня</button><button class="btn" id="eNew">Новая заметка</button></div>
+      </div>
+      <div id="ac" hidden></div>
+    </section>
+    <aside id="info"></aside>
+    <div id="scrim"></div>
+  </div>
+</div>
+<div id="toast"></div>
+<noscript>Для работы приложения нужен JavaScript.</noscript>
+<script>
+'use strict';
+/* ===================== helpers ===================== */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const escapeRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const cmp = (a, b) => a.localeCompare(b, 'ru', { numeric: true, sensitivity: 'base' });
+const ICONS = {
+  menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  calendar: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
+  graph: '<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.3 11l7.4-3.6M8.3 13l7.4 3.6"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+  sliders: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+  left: '<path d="M15 6l-6 6 6 6"/>',
+  right: '<path d="M9 6l6 6-6 6"/>',
+  more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+  eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  edit: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>',
+  columns: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  file: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>',
+  chevR: '<path d="M9 6l6 6-6 6"/>',
+  chevD: '<path d="M6 9l6 6 6-6"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  download: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
+  template: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16M9 9v11"/>',
+  pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/>'
+};
+const ic = n => '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICONS[n] + '</svg>';
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+};
+const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const DAYS = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
+const pad = n => String(n).padStart(2, '0');
+function fmtDate(d, f) {
+  return f.replace(/YYYY|MMMM|MM|DD|dddd|D|HH|mm/g, t => ({
+    YYYY: d.getFullYear(), MMMM: MONTHS[d.getMonth()], MM: pad(d.getMonth() + 1), DD: pad(d.getDate()),
+    dddd: DAYS[d.getDay()], D: d.getDate(), HH: pad(d.getHours()), mm: pad(d.getMinutes())
+  }[t]));
+}
+function applyTemplate(tpl, title) {
+  const d = new Date();
+  return tpl.replace(/\{\{date(?::([^}]+))?\}\}/g, (m, f) => fmtDate(d, f || 'YYYY-MM-DD'))
+    .replace(/\{\{time\}\}/g, fmtDate(d, 'HH:mm')).replace(/\{\{title\}\}/g, title || '');
+}
+const baseName = p => p.replace(/^.*\//, '').replace(/\.md$/i, '');
+const dirName = p => p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '';
+const safeName = s => s.replace(/[\\:*?"<>|#^\[\]]/g, '-').replace(/\s+/g, ' ').trim().replace(/^\.+/, '');
+const encPath = p => p.split('/').map(encodeURIComponent).join('/');
+const toB64 = s => {
+  const bytes = new TextEncoder().encode(s); let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+};
+const fromB64 = b => {
+  const bin = atob(String(b || '').replace(/\s/g, ''));
+  return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+};
+let toastTimer;
+function toast(msg, ms = 4000) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), ms);
+}
+
+/* ===================== seed notes ===================== */
+const SEED = {
+  'Home.md': '# Главная\n\nЭто ваше личное хранилище заметок. Всё лежит в обычных Markdown-файлах.\n\n- 📅 **Заметка дня** — кнопка с календарём или меню ⋯\n- ✍️ Новые заметки попадают в папку `Inbox`, потом их можно разобрать\n- 🔗 Подробнее: [[How-to-use]]\n\n#старт\n',
+  'Notes/How-to-use.md': '# Как пользоваться\n\n## Ссылки и теги\n- Ссылка на заметку: `[[Название]]`. Если заметки ещё нет, нажмите на ссылку — она создастся.\n- Ссылка с другим текстом: `[[Название|как показать]]`.\n- Теги: `#идея` в тексте или `tags: [идея]` в шапке. Нажмите на тег, чтобы найти все заметки с ним.\n- В панели справа (значок ⓘ) видно, какие заметки ссылаются на текущую.\n\n## Список дел\n- [ ] Галочки можно ставить прямо в режиме просмотра\n- [x] Готово\n\n## Быстрые действия\n- `Ctrl/Cmd + O` — быстрый переход к заметке или создание новой\n- `Ctrl/Cmd + B` и `Ctrl/Cmd + I` — жирный и курсив\n- `[[` — подсказка со списком заметок\n- Шаблоны лежат в папке `Templates`: меню ⋯ → «Вставить шаблон»\n\n## Синхронизация\nЕсли подключён GitHub, каждое изменение сохраняется коммитом в ваш приватный репозиторий, а правки с других устройств подтягиваются автоматически.\n\nНазад: [[Home]]\n',
+  'Templates/Daily.md': '---\ndate: {{date:YYYY-MM-DD}}\ntags: [дневник]\n---\n\n# {{date:dddd, D MMMM YYYY}}\n\n## Настроение\n- \n\n## Что произошло сегодня\n- \n\n## За что я благодарен\n- \n\n## Планы на завтра\n- [ ] \n\n## Мысли\n',
+  'Templates/Note.md': '---\ncreated: {{date:YYYY-MM-DD}}\ntags: []\n---\n\n# {{title}}\n\nСвязанные заметки: [[]]\n',
+  'Templates/Project.md': '---\ncreated: {{date:YYYY-MM-DD}}\nstatus: в работе\ntags: [проект]\n---\n\n# {{title}}\n\n## Цель\n\n## Задачи\n- [ ] \n\n## Заметки и ссылки\n'
+};
+
+/* ===================== state ===================== */
+const DEFAULT_CFG = { mode: 'local', owner: '', repo: '', branch: 'main', token: '', newFolder: 'Inbox', theme: 'auto' };
+let cfg = Object.assign({}, DEFAULT_CFG, LS.get('nv_cfg', {}));
+let notes = {};            // path -> {content, sha, dirty}
+let cur = null;
+let view = LS.get('nv_view', window.innerWidth < 800 ? 'edit' : 'split');
+let expanded = new Set(LS.get('nv_expanded', ['Daily', 'Notes', 'Inbox', 'Projects', 'Templates']));
+let hist = [], histPos = -1;
+let idx = { names: {}, links: {}, back: {}, tags: {} };
+let emptyRepo = false, syncing = false, pendingOps = 0;
+let ed;
+
+const isMobile = () => window.innerWidth <= 800;
+const isGH = () => cfg.mode === 'github';
+const cacheKey = () => isGH() ? 'nv_gh_' + cfg.owner + '/' + cfg.repo + '@' + cfg.branch : 'nv_local';
+function persist() {
+  const o = {};
+  for (const p in notes) o[p] = { content: notes[p].content, sha: notes[p].sha || null, dirty: !!notes[p].dirty };
+  if (!LS.set(cacheKey(), o)) toast('Не удалось сохранить на устройстве (нет места в браузере?)');
+}
+let persistT; const persistSoon = () => { clearTimeout(persistT); persistT = setTimeout(persist, 300); };
+function loadCache() {
+  const o = LS.get(cacheKey(), null); notes = {};
+  if (o) for (const p in o) notes[p] = { content: o[p].content, sha: o[p].sha || null, dirty: !!o[p].dirty };
+  return !!o;
+}
+const anyDirty = () => Object.values(notes).some(n => n.dirty);
+
+/* ===================== markdown parsing / index ===================== */
+function splitFM(lines) {
+  if (lines.length && lines[0].trim() === '---') {
+    for (let j = 1; j < lines.length; j++) { const t = lines[j].trim(); if (t === '---' || t === '...') return { fm: lines.slice(1, j), start: j + 1 }; }
+  }
+  return { fm: null, start: 0 };
+}
+function fmTags(fm) {
+  const out = [];
+  for (let i = 0; i < fm.length; i++) {
+    const m = fm[i].match(/^tags:\s*(.*)$/i); if (!m) continue;
+    const rest = m[1].trim();
+    if (rest) rest.replace(/^\[|\]$/g, '').split(',').forEach(x => { x = x.trim().replace(/^#/, '').replace(/^["']|["']$/g, ''); if (x) out.push(x); });
+    else for (let j = i + 1; j < fm.length; j++) { const mm = fm[j].match(/^\s*-\s+(.*)$/); if (!mm) break; out.push(mm[1].trim().replace(/^#/, '')); }
+  }
+  return out;
+}
+const stripCode = t => t.replace(/```[\s\S]*?```/g, '').replace(/~~~[\s\S]*?~~~/g, '').replace(/`[^`\n]*`/g, '');
+const TAG_RE = /(^|[\s(])#([\p{L}\p{N}_\/-]*[\p{L}_\/-][\p{L}\p{N}_\/-]*)/gu;
+function parseTags(content) {
+  const lines = content.split('\n'); const { fm, start } = splitFM(lines); const tags = new Set();
+  if (fm) fmTags(fm).forEach(t => tags.add(t));
+  stripCode(lines.slice(start).join('\n')).replace(TAG_RE, (m, p, t) => { tags.add(t); return m; });
+  return [...tags];
+}
+function parseLinks(content) {
+  const out = [];
+  stripCode(content).replace(/!?\[\[([^\]\n]+)\]\]/g, (m, inner) => { const t = inner.split('|')[0].split('#')[0].trim(); if (t) out.push(t); return m; });
+  return out;
+}
+function resolveLink(t) {
+  if (!t) return null;
+  const low = t.toLowerCase().replace(/\.md$/, '');
+  if (low.includes('/')) {
+    for (const p in notes) if (p.toLowerCase().replace(/\.md$/, '') === low) return p;
+    for (const p in notes) if (p.toLowerCase().replace(/\.md$/, '').endsWith('/' + low)) return p;
+    return null;
+  }
+  const a = idx.names[low]; return a ? a[0] : null;
+}
+function rebuildIndex() {
+  const names = {};
+  for (const p in notes) { const b = baseName(p).toLowerCase(); (names[b] = names[b] || []).push(p); }
+  for (const k in names) names[k].sort((a, b) => a.length - b.length || cmp(a, b));
+  idx.names = names;
+  const links = {}, back = {}, tags = {};
+  for (const p in notes) {
+    const ls = [];
+    for (const t of parseLinks(notes[p].content)) { const r = resolveLink(t); if (r) { ls.push(r); (back[r] = back[r] || new Set()).add(p); } }
+    links[p] = [...new Set(ls)];
+    for (const t of parseTags(notes[p].content)) (tags[t] = tags[t] || new Set()).add(p);
+  }
+  idx.links = links; idx.back = back; idx.tags = tags;
+}
+let indexT; const indexSoon = () => { clearTimeout(indexT); indexT = setTimeout(() => { rebuildIndex(); renderInfo(); renderTags(); }, 500); };
+
+/* ----- markdown -> html ----- */
+function inline(src) {
+  const st = []; const put = h => { st.push(h); return '\u0001' + (st.length - 1) + '\u0002'; };
+  let s = src;
+  s = s.replace(/`([^`\n]+)`/g, (m, c) => put('<code>' + esc(c) + '</code>'));
+  s = s.replace(/!?\[\[([^\]\n]+)\]\]/g, (m, inner) => {
+    const bar = inner.indexOf('|'); const t = bar >= 0 ? inner.slice(0, bar) : inner; const al = bar >= 0 ? inner.slice(bar + 1) : null;
+    const target = t.split('#')[0].trim(); const label = (al !== null ? al : t).trim();
+    const ok = target ? !!resolveLink(target) : true;
+    return put('<a class="wl' + (ok ? '' : ' un') + '" data-t="' + esc(target) + '" href="#">' + esc(label) + '</a>');
+  });
+  s = esc(s);
+  s = s.replace(/!\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/g, '<img alt="$1" src="$2" loading="lazy">');
+  s = s.replace(/\[([^\]]+)\]\(((?:https?:\/\/|mailto:)[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  s = s.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>');
+  s = s.replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>').replace(/__([^_\n]+?)__/g, '<strong>$1</strong>');
+  s = s.replace(/(^|[^*\w])\*([^*\s][^*\n]*?)\*(?!\*)/g, '$1<em>$2</em>');
+  s = s.replace(/(^|[^_\w])_([^_\s][^_\n]*?)_(?![_\w])/g, '$1<em>$2</em>');
+  s = s.replace(/~~([^~\n]+?)~~/g, '<del>$1</del>').replace(/==([^=\n]+?)==/g, '<mark>$1</mark>');
+  s = s.replace(TAG_RE, (m, pre, t) => pre + '<a class="tag" data-tag="' + t + '" href="#">#' + t + '</a>');
+  return s.replace(/\u0001(\d+)\u0002/g, (m, i) => st[+i]);
+}
+const LI_RE = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
+const HR_RE = /^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/;
+const isBlank = l => /^\s*$/.test(l);
+const isTableSep = l => l !== undefined && l.includes('|') && l.includes('-') && /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(l);
+function cells(r) {
+  let t = r.trim(); if (t.startsWith('|')) t = t.slice(1); if (t.endsWith('|') && !t.endsWith('\\|')) t = t.slice(0, -1);
+  return t.replace(/\\\|/g, '\u0003').split('|').map(c => c.replace(/\u0003/g, '|').trim());
+}
+function renderList(items) {
+  let html = ''; const stack = [];
+  for (const it of items) {
+    while (stack.length && it.indent < stack[stack.length - 1].indent) html += '</li></' + stack.pop().tag + '>';
+    const top = stack[stack.length - 1];
+    if (!top || it.indent > top.indent) { const tag = it.ordered ? 'ol' : 'ul'; stack.push({ indent: it.indent, tag }); html += '<' + tag + '>'; }
+    else html += '</li>';
+    const m = it.text.match(/^\[([ xX])\]\s+(.*)$/);
+    if (m) {
+      const chk = m[1] !== ' ';
+      html += '<li class="tl"><input type="checkbox" class="task"' + (it.line >= 0 ? ' data-line="' + it.line + '"' : ' disabled') + (chk ? ' checked' : '') + '> <span class="' + (chk ? 'done' : '') + '">' + inline(m[2]) + '</span>';
+    } else html += '<li>' + inline(it.text);
+  }
+  while (stack.length) html += '</li></' + stack.pop().tag + '>';
+  return html;
+}
+function blocks(ls, ns) {
+  const out = []; let i = 0;
+  const startsBlock = (l, nx) => /^\s*(```|~~~)/.test(l) || /^#{1,6}\s/.test(l) || /^\s*>/.test(l) || LI_RE.test(l) || HR_RE.test(l) || (l.includes('|') && isTableSep(nx));
+  while (i < ls.length) {
+    const l = ls[i];
+    if (isBlank(l)) { i++; continue; }
+    let m;
+    if ((m = l.match(/^\s*(```|~~~)/))) {
+      const f = m[1], buf = []; i++;
+      while (i < ls.length && !ls[i].trim().startsWith(f)) { buf.push(ls[i]); i++; }
+      i++; out.push('<pre><code>' + esc(buf.join('\n')) + '</code></pre>'); continue;
+    }
+    if ((m = l.match(/^(#{1,6})\s+(.*)$/))) { const lv = m[1].length; out.push('<h' + lv + '>' + inline(m[2].replace(/\s+#+\s*$/, '')) + '</h' + lv + '>'); i++; continue; }
+    if (HR_RE.test(l)) { out.push('<hr>'); i++; continue; }
+    if (/^\s*>/.test(l)) {
+      const q = [], qn = [];
+      while (i < ls.length && /^\s*>/.test(ls[i])) { q.push(ls[i].replace(/^\s*> ?/, '')); qn.push(ns[i]); i++; }
+      out.push('<blockquote>' + blocks(q, qn) + '</blockquote>'); continue;
+    }
+    if (l.includes('|') && isTableSep(ls[i + 1])) {
+      const head = cells(l); const al = cells(ls[i + 1]).map(c => (c.startsWith(':') && c.endsWith(':')) ? 'center' : c.endsWith(':') ? 'right' : '');
+      i += 2; const rows = [];
+      while (i < ls.length && !isBlank(ls[i]) && ls[i].includes('|')) { rows.push(cells(ls[i])); i++; }
+      const td = (t, c, k) => '<' + t + (al[k] ? ' style="text-align:' + al[k] + '"' : '') + '>' + inline(c) + '</' + t + '>';
+      out.push('<table><thead><tr>' + head.map((c, k) => td('th', c, k)).join('') + '</tr></thead><tbody>' + rows.map(r => '<tr>' + r.map((c, k) => td('td', c, k)).join('') + '</tr>').join('') + '</tbody></table>');
+      continue;
+    }
+    if (LI_RE.test(l)) {
+      const items = [];
+      while (i < ls.length) {
+        if (isBlank(ls[i])) { let k = i; while (k < ls.length && isBlank(ls[k])) k++; if (k < ls.length && LI_RE.test(ls[k]) && !HR_RE.test(ls[k])) { i = k; continue; } break; }
+        const mm = ls[i].match(LI_RE); if (!mm || HR_RE.test(ls[i])) break;
+        const it = { indent: mm[1].replace(/\t/g, '    ').length, ordered: /\d/.test(mm[2]), text: mm[3], line: ns[i] };
+        if (items.length && it.indent <= items[0].indent && it.ordered !== items[0].ordered) break;
+        items.push(it); i++;
+      }
+      out.push(renderList(items)); continue;
+    }
+    const p = [];
+    while (i < ls.length && !isBlank(ls[i]) && !(p.length && startsBlock(ls[i], ls[i + 1]))) { p.push(ls[i]); i++; }
+    out.push('<p>' + p.map(inline).join('<br>') + '</p>');
+  }
+  return out.join('\n');
+}
+function renderMarkdown(text) {
+  const lines = text.replace(/\r\n?/g, '\n').split('\n'); const { fm, start } = splitFM(lines);
+  let html = '';
+  if (fm && fm.some(l => l.trim())) {
+    const rows = []; const tg = fmTags(fm); let skipList = false;
+    for (const l of fm) {
+      if (skipList && /^\s*-\s/.test(l)) continue; skipList = false;
+      const m = l.match(/^([^:\s][^:]*):\s*(.*)$/); if (!m) { if (l.trim()) rows.push('<div><span>' + esc(l) + '</span></div>'); continue; }
+      if (/^tags$/i.test(m[1])) { skipList = true; rows.push('<div><b>tags</b><span>' + tg.map(t => '<a class="tag" data-tag="' + esc(t) + '" href="#">#' + esc(t) + '</a>').join(' ') + '</span></div>'); }
+      else rows.push('<div><b>' + esc(m[1]) + '</b><span>' + esc(m[2]) + '</span></div>');
+    }
+    html += '<div class="props">' + rows.join('') + '</div>';
+  }
+  return html + blocks(lines.slice(start), lines.map((_, i) => i).slice(start));
+}
+
+/* ===================== GitHub ===================== */
+async function gh(method, path, body) {
+  let r;
+  try {
+    r = await fetch('https://api.github.com' + path, {
+      method, cache: 'no-store',
+      headers: Object.assign({ 'Accept': 'application/vnd.github+json', 'Authorization': 'Bearer ' + cfg.token, 'X-GitHub-Api-Version': '2022-11-28' }, body ? { 'Content-Type': 'application/json' } : {}),
+      body: body ? JSON.stringify(body) : undefined
+    });
+  } catch (e) { const err = new Error('Нет соединения с GitHub'); err.network = true; throw err; }
+  let data = null; try { data = await r.json(); } catch (e) { }
+  if (!r.ok) {
+    const msg = r.status === 401 ? 'Токен недействителен или истёк' : (data && data.message) || ('Ошибка ' + r.status);
+    const err = new Error(msg); err.status = r.status; throw err;
+  }
+  return data;
+}
+const repoPath = () => '/repos/' + encodeURIComponent(cfg.owner) + '/' + encodeURIComponent(cfg.repo);
+const contentsUrl = p => repoPath() + '/contents/' + encPath(p);
+let chain = Promise.resolve();
+function enqueue(fn) {
+  pendingOps++; setStatus('busy', 'Сохранение…');
+  chain = chain.then(fn).then(() => { pendingOps--; if (!pendingOps) setStatus('ok', 'Сохранено ' + fmtDate(new Date(), 'HH:mm')); },
+    e => { pendingOps--; console.error(e); if (e.network) setStatus('off', 'Нет сети — правки на устройстве'); else setStatus('error', e.message || 'Ошибка'); });
+  return chain;
+}
+const timers = {};
+function schedulePush(p, delay = 1500) {
+  if (!isGH()) return;
+  clearTimeout(timers[p]); setStatus('dirty', 'Не сохранено');
+  timers[p] = setTimeout(() => enqueue(() => pushNote(p)), delay);
+}
+async function pushNote(p, retried) {
+  const n = notes[p]; if (!n || !n.dirty) return;
+  const content = n.content;
+  const body = { message: (n.sha ? 'Update ' : 'Create ') + p, content: toB64(content) };
+  if (!emptyRepo) body.branch = cfg.branch;
+  if (n.sha) body.sha = n.sha;
+  let res;
+  try { res = await gh('PUT', contentsUrl(p), body); }
+  catch (e) { if ((e.status === 409 || e.status === 422) && !retried) return resolveConflict(p, content); throw e; }
+  emptyRepo = false;
+  n.sha = res.content.sha;
+  if (n.content === content) n.dirty = false; else schedulePush(p, 300);
+  persistSoon(); renderTree();
+}
+async function resolveConflict(p, content) {
+  let remote;
+  try { remote = await gh('GET', contentsUrl(p) + '?ref=' + encodeURIComponent(cfg.branch)); }
+  catch (e) { if (e.status === 404) { notes[p].sha = null; return pushNote(p, true); } throw e; }
+  const rc = fromB64(remote.content || '');
+  if (rc === content) { notes[p].sha = remote.sha; notes[p].dirty = false; persistSoon(); renderTree(); return; }
+  const cp = uniquePath((dirName(p) ? dirName(p) + '/' : '') + baseName(p) + ' (конфликт ' + fmtDate(new Date(), 'YYYY-MM-DD HH-mm') + ').md');
+  notes[cp] = { content, sha: null, dirty: true };
+  notes[p] = { content: rc, sha: remote.sha, dirty: false };
+  toast('Заметка изменена на другом устройстве. Ваша версия сохранена как «' + baseName(cp) + '»', 8000);
+  rebuildIndex(); renderTree(); renderTags(); renderInfo();
+  if (cur === p) { ed.value = rc; updatePreview(); }
+  persistSoon();
+  return pushNote(cp);
+}
+async function ghDelete(p, sha) {
+  const body = { message: 'Delete ' + p, sha, branch: cfg.branch };
+  try { await gh('DELETE', contentsUrl(p), body); }
+  catch (e) {
+    if (e.status === 404) return;
+    if (e.status === 409 || e.status === 422) {
+      let r; try { r = await gh('GET', contentsUrl(p) + '?ref=' + encodeURIComponent(cfg.branch)); } catch (e2) { if (e2.status === 404) return; throw e2; }
+      await gh('DELETE', contentsUrl(p), Object.assign(body, { sha: r.sha }));
+    } else throw e;
+  }
+}
+async function pool(items, n, fn) {
+  let i = 0;
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
+    while (i < items.length) { const it = items[i++]; try { await fn(it); } catch (e) { console.error(e); setStatus('error', e.message); } }
+  }));
+}
+async function syncAll() {
+  if (!isGH() || !cfg.token || syncing) return;
+  syncing = true; setStatus('busy', 'Синхронизация…');
+  try {
+    let tree;
+    try { tree = await gh('GET', repoPath() + '/git/trees/' + encodeURIComponent(cfg.branch) + '?recursive=1'); emptyRepo = false; }
+    catch (e) { if (e.status === 409) { tree = { tree: [] }; emptyRepo = true; } else if (e.status === 404) throw new Error('Ветка «' + cfg.branch + '» или репозиторий не найдены'); else throw e; }
+    const remote = tree.tree.filter(t => t.type === 'blob' && /\.md$/i.test(t.path) && !t.path.startsWith('.'));
+    if (tree.truncated) toast('Репозиторий очень большой: загружена только часть файлов');
+    const rmap = new Map(remote.map(t => [t.path, t.sha]));
+    for (const p of Object.keys(notes)) if (!rmap.has(p) && !notes[p].dirty && notes[p].sha) delete notes[p];
+    const need = remote.filter(t => !notes[t.path] || (notes[t.path].sha !== t.sha && !notes[t.path].dirty));
+    let done = 0;
+    await pool(need, 6, async t => {
+      const b = await gh('GET', repoPath() + '/git/blobs/' + t.sha);
+      notes[t.path] = { content: fromB64(b.content), sha: t.sha, dirty: false };
+      setStatus('busy', 'Загрузка ' + (++done) + '/' + need.length);
+      if (done % 8 === 0) { rebuildIndex(); renderTree(); }
+    });
+    if (!Object.keys(notes).length) for (const p in SEED) { notes[p] = { content: SEED[p], sha: null, dirty: true }; }
+    for (const p in notes) if (notes[p].dirty) schedulePush(p, 0);
+    rebuildIndex(); persist(); afterSync();
+    if (!pendingOps) setStatus('ok', 'Синхронизировано ' + fmtDate(new Date(), 'HH:mm'));
+  } catch (e) {
+    console.error(e);
+    if (e.network) setStatus('off', 'Нет сети'); else { setStatus('error', e.message); toast(e.message, 7000); }
+  } finally { syncing = false; }
+}
+function afterSync() {
+  renderTree(); renderTags(); renderInfo(); doSearch();
+  if (cur && !notes[cur]) { cur = null; openFallback(); return; }
+  if (!cur) { openFallback(); return; }
+  if (!notes[cur].dirty && ed.value !== notes[cur].content) { const s = ed.selectionStart; ed.value = notes[cur].content; ed.setSelectionRange(s, s); updatePreview(); }
+}
+
+/* ===================== notes operations ===================== */
+function pathFromTitle(title, folder) {
+  const parts = title.split('/').map(safeName).filter(Boolean); if (!parts.length) return null;
+  let p = parts.join('/'); if (!/\.md$/i.test(p)) p += '.md';
+  if (parts.length === 1 && folder) p = folder + '/' + p;
+  return p;
+}
+function uniquePath(p) {
+  if (!notes[p]) return p; const b = p.replace(/\.md$/i, ''); let i = 2;
+  while (notes[b + ' ' + i + '.md']) i++; return b + ' ' + i + '.md';
+}
+function addNote(p, content) {
+  notes[p] = { content, sha: null, dirty: isGH() };
+  if (isGH()) schedulePush(p, 0);
+  rebuildIndex(); persistSoon(); renderTree(); renderTags();
+}
+function createFromTitle(title) {
+  const p0 = pathFromTitle(title.trim(), cfg.newFolder); if (!p0) return;
+  const p = resolveLink(title.trim()) || uniquePath(p0);
+  if (!notes[p]) addNote(p, '# ' + baseName(p) + '\n\n');
+  openNote(p); ed.focus(); ed.setSelectionRange(ed.value.length, ed.value.length);
+}
+function openDaily() {
+  const d = new Date(); const p = 'Daily/' + d.getFullYear() + '/' + fmtDate(d, 'YYYY-MM-DD') + '.md';
+  if (!notes[p]) {
+    const tpl = notes['Templates/Daily.md'] ? notes['Templates/Daily.md'].content : SEED['Templates/Daily.md'];
+    addNote(p, applyTemplate(tpl, fmtDate(d, 'YYYY-MM-DD')));
+  }
+  openNote(p);
+}
+async function renameNote(oldP, title) {
+  const np = pathFromTitle(title.trim(), dirName(oldP)); if (!np || np === oldP) return;
+  if (notes[np]) { toast('Заметка с таким названием уже есть'); return; }
+  const ob = baseName(oldP), nb = baseName(np), n = notes[oldP];
+  if (ob !== nb) {
+    const re = new RegExp('\\[\\[' + escapeRe(ob) + '(?=[\\]|#])', 'gi');
+    for (const p in notes) { if (p === oldP) continue; const c = notes[p].content, nc = c.replace(re, '[[' + nb); if (nc !== c) { notes[p].content = nc; notes[p].dirty = isGH(); schedulePush(p, 300); } }
+  }
+  notes[np] = { content: n.content, sha: null, dirty: isGH() };
+  delete notes[oldP];
+  if (isGH()) { schedulePush(np, 0); if (n.sha) enqueue(() => ghDelete(oldP, n.sha)); }
+  rebuildIndex(); persistSoon(); hist = hist.map(h => h === oldP ? np : h);
+  if (cur === oldP) cur = null;
+  openNote(np); renderTree(); renderTags();
+}
+function deleteNote(p) {
+  const n = notes[p]; delete notes[p]; clearTimeout(timers[p]);
+  if (isGH() && n.sha) enqueue(() => ghDelete(p, n.sha));
+  hist = hist.filter(h => h !== p); histPos = hist.length - 1;
+  rebuildIndex(); persistSoon();
+  if (cur === p) { cur = null; openFallback(); } else renderAll();
+}
+function openFallback() {
+  const last = hist[hist.length - 1];
+  if (last && notes[last]) openNote(last, { push: false });
+  else if (notes['Home.md']) openNote('Home.md');
+  else { const k = Object.keys(notes).sort(cmp)[0]; if (k) openNote(k); else showEmpty(); }
+}
+function showEmpty() { cur = null; $('#panes').hidden = true; $('#empty').hidden = false; renderAll(); }
+function expandTo(p) { const parts = p.split('/'); let a = ''; for (let i = 0; i < parts.length - 1; i++) { a = a ? a + '/' + parts[i] : parts[i]; expanded.add(a); } }
+function openNote(p, o = {}) {
+  if (!notes[p]) return;
+  const push = o.push !== false; cur = p; LS.set('nv_last_' + cacheKey(), p);
+  if (push) { hist = hist.slice(0, histPos + 1); if (hist[hist.length - 1] !== p) hist.push(p); histPos = hist.length - 1; }
+  expandTo(p); $('#empty').hidden = true; $('#panes').hidden = false;
+  ed.value = notes[p].content; ed.scrollTop = 0; $('#pvwrap').scrollTop = 0;
+  acClose(); updatePreview(); renderTree(); renderTitle(); renderInfo(); closeDrawers();
+}
+function histGo(d) {
+  let k = histPos + d; while (k >= 0 && k < hist.length && !notes[hist[k]]) k += d;
+  if (k < 0 || k >= hist.length) return; histPos = k; openNote(hist[k], { push: false });
+}
+function onEdit() {
+  if (!cur) return; const n = notes[cur]; n.content = ed.value; n.dirty = isGH();
+  persistSoon(); if (isGH()) schedulePush(cur); previewSoon(); indexSoon(); acUpdate();
+}
+
+/* ===================== rendering UI ===================== */
+function renderAll() { renderTree(); renderTags(); renderTitle(); renderInfo(); doSearch(); applyView(); }
+function renderTitle() {
+  const el = $('#noteTitle');
+  if (!cur) { el.textContent = 'Заметки'; return; }
+  const d = dirName(cur); el.innerHTML = (d ? '<span class="dim">' + esc(d) + ' / </span>' : '') + esc(baseName(cur));
+}
+function buildTree() {
+  const root = { dirs: {}, files: [] };
+  for (const p of Object.keys(notes)) { const parts = p.split('/'); let n = root; for (let i = 0; i < parts.length - 1; i++) n = n.dirs[parts[i]] = n.dirs[parts[i]] || { dirs: {}, files: [] }; n.files.push(p); }
+  return root;
+}
+function renderTree() {
+  const html = [];
+  const walk = (node, path, depth) => {
+    for (const d of Object.keys(node.dirs).sort(cmp)) {
+      const dp = path ? path + '/' + d : d; const open = expanded.has(dp);
+      html.push('<div class="row dir" style="--d:' + depth + '" data-dir="' + esc(dp) + '">' + ic(open ? 'chevD' : 'chevR') + ic('folder') + '<span>' + esc(d) + '</span></div>');
+      if (open) walk(node.dirs[d], dp, depth + 1);
+    }
+    node.files.sort((a, b) => cmp(baseName(a), baseName(b)));
+    for (const f of node.files) html.push('<div class="row file' + (f === cur ? ' active' : '') + '" style="--d:' + depth + '" data-path="' + esc(f) + '">' + ic('file') + '<span>' + esc(baseName(f)) + '</span>' + (notes[f].dirty ? '<i class="dot" title="Ещё не отправлено в GitHub"></i>' : '') + '</div>');
+  };
+  walk(buildTree(), '', 0);
+  $('#tree').innerHTML = html.join('') || '<p class="empty">Пока нет заметок</p>';
+}
+function renderTags() {
+  const el = $('#tags'); const ts = Object.entries(idx.tags).sort((a, b) => b[1].size - a[1].size || cmp(a[0], b[0]));
+  el.innerHTML = ts.length ? ts.map(([t, s]) => '<button class="chip" data-tag="' + esc(t) + '">#' + esc(t) + ' ' + s.size + '</button>').join('') : '<span class="empty">Тегов пока нет</span>';
+}
+function snippet(c, ci, len) {
+  const s = Math.max(0, ci - 30); const f = x => esc(x.replace(/\s+/g, ' '));
+  return (s > 0 ? '…' : '') + f(c.slice(s, ci)) + '<mark>' + f(c.slice(ci, ci + len)) + '</mark>' + f(c.slice(ci + len, ci + len + 70));
+}
+function doSearch() {
+  const q = $('#q').value.trim(); const tree = $('#tree'), res = $('#results');
+  if (!q) { tree.hidden = false; res.hidden = true; return; }
+  tree.hidden = true; res.hidden = false; const low = q.toLowerCase(); let rows = [];
+  if (q[0] === '#') {
+    const t = low.slice(1);
+    for (const [tag, set] of Object.entries(idx.tags)) if (tag.toLowerCase().startsWith(t)) for (const p of set) rows.push({ p, score: 1, sn: '#' + esc(tag) });
+  } else {
+    for (const p in notes) {
+      const ni = baseName(p).toLowerCase().indexOf(low); const c = notes[p].content; const ci = c.toLowerCase().indexOf(low);
+      if (ni < 0 && ci < 0) continue; rows.push({ p, score: ni >= 0 ? 100 - ni : 1, sn: ci >= 0 ? snippet(c, ci, low.length) : '' });
+    }
+  }
+  rows.sort((a, b) => b.score - a.score || cmp(a.p, b.p));
+  res.innerHTML = rows.slice(0, 80).map(r => '<div class="res" data-path="' + esc(r.p) + '"><b>' + esc(baseName(r.p)) + '</b><small>' + (r.sn || esc(dirName(r.p))) + '</small></div>').join('') || '<p class="empty">Ничего не найдено</p>';
+}
+function renderInfo() {
+  const el = $('#info'); if (!cur || !notes[cur]) { el.innerHTML = ''; return; }
+  const n = notes[cur]; const back = [...(idx.back[cur] || [])].filter(p => p !== cur).sort(cmp);
+  const out = idx.links[cur] || []; const unres = [...new Set(parseLinks(n.content).filter(t => !resolveLink(t)))];
+  const heads = []; let inCode = false;
+  n.content.split('\n').forEach((l, i) => { if (/^\s*(```|~~~)/.test(l)) inCode = !inCode; const m = !inCode && l.match(/^(#{1,6})\s+(.*)$/); if (m) heads.push({ lv: m[1].length, t: m[2].replace(/\s+#+\s*$/, ''), i }); });
+  const tags = parseTags(n.content);
+  const sec = (title, cnt, body) => '<h4>' + title + '<span>' + cnt + '</span></h4>' + (body || '<div class="none">Пусто</div>');
+  const rowP = p => '<div class="row" data-path="' + esc(p) + '">' + ic('file') + '<span>' + esc(baseName(p)) + '</span></div>';
+  const words = n.content.trim() ? n.content.trim().split(/\s+/).length : 0;
+  el.innerHTML = sec('Обратные ссылки', back.length, back.map(rowP).join('')) +
+    sec('Исходящие ссылки', out.length + unres.length, out.map(rowP).join('') + unres.map(t => '<div class="row" data-new="' + esc(t) + '">' + ic('plus') + '<span>' + esc(t) + '</span></div>').join('')) +
+    sec('Структура', heads.length, heads.map(h => '<div class="row h' + h.lv + '" data-line="' + h.i + '"><span>' + esc(h.t) + '</span></div>').join('')) +
+    sec('Теги', tags.length, '<div style="padding:2px 8px;display:flex;flex-wrap:wrap;gap:5px">' + tags.map(t => '<button class="chip" data-tag="' + esc(t) + '">#' + esc(t) + '</button>').join('') + '</div>') +
+    '<div class="stat">Слов: ' + words + ' · Символов: ' + n.content.length + '</div>';
+}
+let previewT; const previewSoon = () => { clearTimeout(previewT); previewT = setTimeout(updatePreview, 120); };
+function updatePreview() { if (!cur) return; if (curView() !== 'edit') $('#preview').innerHTML = renderMarkdown(ed.value); }
+const curView = () => (isMobile() && view === 'split') ? 'edit' : view;
+function applyView() {
+  $('#panes').className = 'v-' + curView();
+  $('#bMode').innerHTML = ic(curView() === 'edit' ? 'edit' : curView() === 'split' ? 'columns' : 'eye');
+  updatePreview();
+}
+function cycleView() {
+  const order = isMobile() ? ['edit', 'preview'] : ['edit', 'split', 'preview'];
+  view = order[(order.indexOf(curView()) + 1) % order.length]; LS.set('nv_view', view); applyView();
+}
+function setStatus(kind, text) { const el = $('#status'); el.className = 's-' + kind; $('span', el).textContent = text || ''; el.title = text || ''; }
+function closeDrawers() { document.body.classList.remove('show-side', 'show-info'); }
+function applyTheme() {
+  const t = cfg.theme; const dark = t === 'dark' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+}
+
+/* ===================== modals & menus ===================== */
+function modal(html, opts = {}) {
+  const wrap = document.createElement('div'); wrap.className = 'modal' + (opts.full ? ' full' : '');
+  wrap.innerHTML = '<div class="box">' + html + '</div>'; document.body.appendChild(wrap);
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  let closed = false;
+  const close = () => { if (closed) return; closed = true; document.removeEventListener('keydown', onKey); wrap.remove(); if (opts.onClose) opts.onClose(); };
+  document.addEventListener('keydown', onKey);
+  wrap.addEventListener('mousedown', e => { if (e.target === wrap) close(); });
+  wrap.addEventListener('click', e => { if (e.target.closest('[data-close]')) close(); });
+  return { el: wrap, close };
+}
+function askText(title, value = '', ok = 'OK', hint = '') {
+  return new Promise(res => {
+    let done = false;
+    const m = modal('<h3>' + esc(title) + '</h3><input class="inp" id="askIn" value="' + esc(value) + '" autocomplete="off">' + (hint ? '<p class="hint">' + esc(hint) + '</p>' : '') + '<div class="btns"><button class="btn" data-close>Отмена</button><button class="btn primary" id="askOk">' + esc(ok) + '</button></div>', { onClose: () => { if (!done) res(null); } });
+    const inp = $('#askIn', m.el); inp.focus(); inp.select();
+    const go = () => { done = true; res(inp.value); m.close(); };
+    $('#askOk', m.el).onclick = go; inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  });
+}
+function askConfirm(text, ok = 'Удалить') {
+  return new Promise(res => {
+    let done = false;
+    const m = modal('<p>' + esc(text) + '</p><div class="btns"><button class="btn" data-close>Отмена</button><button class="btn primary danger" id="cfOk" style="background:var(--danger);color:#fff;border-color:var(--danger)">' + esc(ok) + '</button></div>', { onClose: () => { if (!done) res(false); } });
+    $('#cfOk', m.el).onclick = () => { done = true; res(true); m.close(); };
+  });
+}
+let menuEl = null;
+function closeMenu() { if (menuEl) { menuEl.remove(); menuEl = null; document.removeEventListener('mousedown', menuOutside, true); } }
+function menuOutside(e) { if (menuEl && !e.target.closest('.menu')) closeMenu(); }
+function popmenu(anchor, items) {
+  closeMenu(); const list = items.filter(Boolean);
+  const m = document.createElement('div'); m.className = 'menu';
+  m.innerHTML = list.map((it, i) => it === '-' ? '<hr>' : '<button data-i="' + i + '">' + (it.icon ? ic(it.icon) : '') + '<span>' + esc(it.label) + '</span><kbd>' + esc(it.kbd || '') + '</kbd></button>').join('');
+  document.body.appendChild(m); menuEl = m;
+  const r = anchor.getBoundingClientRect(); m.style.top = (r.bottom + 4) + 'px'; m.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
+  m.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const it = list[+b.dataset.i]; closeMenu(); it.fn(); });
+  setTimeout(() => document.addEventListener('mousedown', menuOutside, true), 0);
+}
+function openMoreMenu() {
+  const has = !!cur;
+  popmenu($('#bMore'), [
+    { icon: 'search', label: 'Быстрый переход', kbd: 'Ctrl+O', fn: openSwitcher },
+    { icon: 'plus', label: 'Новая заметка', fn: newNotePrompt },
+    { icon: 'calendar', label: 'Заметка дня', fn: openDaily },
+    { icon: 'graph', label: 'Граф связей', fn: openGraph },
+    '-',
+    has && { icon: 'template', label: 'Вставить шаблон', fn: insertTemplate },
+    has && { icon: 'pen', label: 'Переименовать', fn: renameCurrent },
+    has && { icon: 'download', label: 'Скачать .md', fn: downloadCurrent },
+    has && { icon: 'trash', label: 'Удалить заметку', fn: deleteCurrent },
+    has && '-',
+    { icon: 'info', label: 'Панель справа', fn: toggleInfo },
+    { icon: 'sliders', label: 'Настройки и синхронизация', fn: () => openSettings(false) }
+  ]);
+}
+async function newNotePrompt() { const t = await askText('Новая заметка', '', 'Создать', 'Можно указать папку: Проекты/Идея'); if (t && t.trim()) createFromTitle(t); }
+async function renameCurrent() { if (!cur) return; const t = await askText('Переименовать', baseName(cur), 'Готово'); if (t && t.trim()) renameNote(cur, t); }
+async function deleteCurrent() {
+  if (!cur) return;
+  if (await askConfirm('Удалить «' + baseName(cur) + '»?' + (isGH() ? ' В GitHub останется в истории коммитов.' : ' Это действие нельзя отменить.'))) deleteNote(cur);
+}
+function downloadBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+function downloadCurrent() { if (cur) downloadBlob(new Blob([notes[cur].content], { type: 'text/markdown;charset=utf-8' }), baseName(cur) + '.md'); }
+function insertTemplate() {
+  const tpls = Object.keys(notes).filter(p => p.startsWith('Templates/')).sort(cmp);
+  if (!tpls.length) { toast('В папке Templates нет шаблонов'); return; }
+  const m = modal('<h3>Вставить шаблон</h3><div>' + tpls.map(p => '<div class="row" data-p="' + esc(p) + '">' + ic('template') + '<span>' + esc(baseName(p)) + '</span></div>').join('') + '</div>');
+  m.el.addEventListener('click', e => { const r = e.target.closest('[data-p]'); if (!r) return; m.close(); ed.focus(); insertText(applyTemplate(notes[r.dataset.p].content, baseName(cur))); });
+}
+const fuzzy = (q, s) => { let i = 0; for (const ch of s) { if (ch === q[i]) i++; if (i === q.length) return true; } return false; };
+function openSwitcher() {
+  const m = modal('<input class="inp" id="swq" placeholder="Название заметки…" autocomplete="off"><div id="swl" class="swl"></div>');
+  const q = $('#swq', m.el), list = $('#swl', m.el); let sel = 0, items = [];
+  const render = () => {
+    const v = q.value.trim().toLowerCase(); const recent = hist.slice().reverse(); const all = Object.keys(notes);
+    items = all.map(p => {
+      const n = baseName(p).toLowerCase(); let s;
+      if (!v) s = recent.indexOf(p) >= 0 ? 1000 - recent.indexOf(p) : 0;
+      else { const i = n.indexOf(v); s = i >= 0 ? 500 - i - n.length / 100 : fuzzy(v, n) ? 10 : -1; }
+      return { p, s };
+    }).filter(o => !v || o.s >= 0).sort((a, b) => b.s - a.s || cmp(a.p, b.p)).slice(0, 40);
+    if (v && !all.some(p => baseName(p).toLowerCase() === v)) items.push({ create: q.value.trim() });
+    sel = Math.max(0, Math.min(sel, items.length - 1));
+    list.innerHTML = items.map((it, i) => '<div class="row' + (i === sel ? ' sel' : '') + '" data-i="' + i + '">' + (it.create ? ic('plus') + '<span>Создать «' + esc(it.create) + '»</span>' : ic('file') + '<span>' + esc(baseName(it.p)) + '</span><small>' + esc(dirName(it.p)) + '</small>') + '</div>').join('');
+    const s = $('.sel', list); if (s && s.scrollIntoView) s.scrollIntoView({ block: 'nearest' });
+  };
+  const pick = it => { if (!it) return; m.close(); if (it.create) createFromTitle(it.create); else openNote(it.p); };
+  q.addEventListener('input', () => { sel = 0; render(); });
+  q.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(sel + 1, items.length - 1); render(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(sel - 1, 0); render(); }
+    else if (e.key === 'Enter') { e.preventDefault(); pick(items[sel]); }
+  });
+  list.addEventListener('click', e => { const r = e.target.closest('[data-i]'); if (r) pick(items[+r.dataset.i]); });
+  render(); q.focus();
+}
+function openGraph() {
+  let raf = 0, stop = false;
+  const m = modal('<canvas id="gc"></canvas><button class="gx" data-close title="Закрыть">' + ic('x') + '</button><div class="gh">Нажмите на точку, чтобы открыть заметку</div>', { full: true, onClose: () => { stop = true; cancelAnimationFrame(raf); } });
+  const cv = $('#gc', m.el); const ctx = cv.getContext && cv.getContext('2d'); if (!ctx) return;
+  const dpr = window.devicePixelRatio || 1; const W = cv.clientWidth || 600, H = cv.clientHeight || 400;
+  cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const paths = Object.keys(notes); const id = new Map(paths.map((p, i) => [p, i]));
+  const N = paths.map(p => ({ p, x: W / 2 + (Math.random() - .5) * W * .6, y: H / 2 + (Math.random() - .5) * H * .6, vx: 0, vy: 0, deg: 0 }));
+  const E = [], seen = new Set();
+  for (const p of paths) for (const t of idx.links[p] || []) {
+    const a = id.get(p), b = id.get(t); if (b === undefined || a === b) continue;
+    const k = a < b ? a + '-' + b : b + '-' + a; if (seen.has(k)) continue; seen.add(k); E.push([a, b]); N[a].deg++; N[b].deg++;
+  }
+  const css = getComputedStyle(document.documentElement); const col = n => css.getPropertyValue(n).trim() || '#888';
+  let frame = 0, hover = -1;
+  const step = () => {
+    const L = 70;
+    for (let i = 0; i < N.length; i++) for (let j = i + 1; j < N.length; j++) {
+      const a = N[i], b = N[j]; let dx = a.x - b.x, dy = a.y - b.y; const d2 = dx * dx + dy * dy + 0.5, d = Math.sqrt(d2);
+      const f = 1400 / d2; dx /= d; dy /= d; a.vx += dx * f; a.vy += dy * f; b.vx -= dx * f; b.vy -= dy * f;
+    }
+    for (const [i, j] of E) {
+      const a = N[i], b = N[j]; const dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy) + 0.01, f = (d - L) * 0.02;
+      a.vx += dx / d * f; a.vy += dy / d * f; b.vx -= dx / d * f; b.vy -= dy / d * f;
+    }
+    for (const n of N) {
+      n.vx += (W / 2 - n.x) * 0.004; n.vy += (H / 2 - n.y) * 0.004; n.vx *= 0.85; n.vy *= 0.85;
+      n.x += Math.max(-15, Math.min(15, n.vx)); n.y += Math.max(-15, Math.min(15, n.vy));
+      n.x = Math.max(20, Math.min(W - 20, n.x)); n.y = Math.max(20, Math.min(H - 20, n.y));
+    }
+  };
+  const draw = () => {
+    ctx.clearRect(0, 0, W, H); ctx.strokeStyle = col('--border'); ctx.lineWidth = 1;
+    for (const [i, j] of E) { ctx.beginPath(); ctx.moveTo(N[i].x, N[i].y); ctx.lineTo(N[j].x, N[j].y); ctx.stroke(); }
+    ctx.font = '12px system-ui,sans-serif'; ctx.textAlign = 'center';
+    N.forEach((n, i) => {
+      const r = 4 + Math.sqrt(n.deg) * 1.8; ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, 7);
+      ctx.fillStyle = n.p === cur ? col('--accent') : n.deg ? col('--muted') : col('--border'); ctx.fill();
+      if (N.length <= 70 || i === hover || n.p === cur) { ctx.fillStyle = col('--text'); ctx.fillText(baseName(n.p), n.x, n.y - r - 5); }
+    });
+  };
+  const near = (x, y) => { let best = -1, bd = 18 * 18; N.forEach((n, i) => { const d = (n.x - x) ** 2 + (n.y - y) ** 2; if (d < bd) { bd = d; best = i; } }); return best; };
+  const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  cv.onmousemove = e => { hover = near(...pos(e)); cv.style.cursor = hover >= 0 ? 'pointer' : 'default'; if (frame >= 500) draw(); };
+  cv.onclick = e => { const i = near(...pos(e)); if (i >= 0) { m.close(); openNote(N[i].p); } };
+  const tick = () => { if (stop) return; step(); draw(); if (++frame < 500) raf = requestAnimationFrame(tick); };
+  tick();
+}
+
+/* ===================== zip export ===================== */
+function crc32(buf) {
+  if (!crc32.t) { crc32.t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; crc32.t[n] = c >>> 0; } }
+  let crc = 0xFFFFFFFF; for (let i = 0; i < buf.length; i++) crc = crc32.t[(crc ^ buf[i]) & 255] ^ (crc >>> 8);
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function makeZip(files) {
+  const enc = new TextEncoder(); const parts = [], central = []; let offset = 0;
+  const d = new Date(); const dt = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1); const dd = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  for (const f of files) {
+    const name = enc.encode(f.name), crc = crc32(f.data), size = f.data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true); lh.setUint16(10, dt, true); lh.setUint16(12, dd, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, size, true); lh.setUint32(22, size, true); lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+    parts.push(new Uint8Array(lh.buffer), name, f.data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true); ch.setUint16(12, dt, true); ch.setUint16(14, dd, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, size, true); ch.setUint32(24, size, true); ch.setUint16(28, name.length, true); ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), name); offset += 30 + name.length + size;
+  }
+  let cs = 0; for (const c of central) cs += c.length;
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, cs, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+}
+function exportZip() {
+  const enc = new TextEncoder(); const files = Object.keys(notes).sort(cmp).map(p => ({ name: p, data: enc.encode(notes[p].content) }));
+  if (!files.length) { toast('Нет заметок для экспорта'); return; }
+  downloadBlob(makeZip(files), 'notes-' + fmtDate(new Date(), 'YYYY-MM-DD') + '.zip');
+}
+
+/* ===================== settings ===================== */
+function openSettings(first) {
+  const hasLocal = Object.keys(LS.get('nv_local', {})).length > 0;
+  const m = modal('<h3>Настройки</h3>' +
+    (first ? '<p class="hint">Заметки можно хранить только в этом браузере или синхронизировать с приватным репозиторием GitHub — тогда они доступны на всех ваших устройствах.</p>' : '') +
+    '<label class="fld"><span>Где хранить заметки</span><select class="inp" id="sMode"><option value="local">Только в этом браузере</option><option value="github">GitHub (синхронизация)</option></select></label>' +
+    '<div id="ghF"><label class="fld"><span>Логин GitHub (владелец репозитория)</span><input class="inp" id="sOwner" autocomplete="off" autocapitalize="off"></label>' +
+    '<label class="fld"><span>Репозиторий с заметками (лучше приватный)</span><input class="inp" id="sRepo" autocomplete="off" autocapitalize="off" placeholder="notes-vault"></label>' +
+    '<label class="fld"><span>Ветка</span><input class="inp" id="sBranch" autocomplete="off" autocapitalize="off"></label>' +
+    '<label class="fld"><span>Токен доступа (fine-grained, право Contents: Read and write)</span><input class="inp" id="sToken" type="password" autocomplete="off"></label>' +
+    '<p class="hint">Токен хранится только в этом браузере и отправляется только на api.github.com. Вводите его лишь на своих устройствах.</p></div>' +
+    '<label class="fld"><span>Папка для новых заметок</span><input class="inp" id="sFolder" autocomplete="off"></label>' +
+    '<label class="fld"><span>Тема</span><select class="inp" id="sTheme"><option value="auto">Как в системе</option><option value="light">Светлая</option><option value="dark">Тёмная</option></select></label>' +
+    '<div class="btns spread"><button class="btn" id="sZip">Скачать все заметки (zip)</button><button class="btn" id="sImp" hidden>Загрузить локальные заметки в GitHub</button></div>' +
+    '<div class="btns"><button class="btn" data-close>Закрыть</button><button class="btn primary" id="sSave">Сохранить</button></div>');
+  const g = id => $('#' + id, m.el);
+  g('sMode').value = cfg.mode; g('sOwner').value = cfg.owner; g('sRepo').value = cfg.repo; g('sBranch').value = cfg.branch;
+  g('sToken').value = cfg.token; g('sFolder').value = cfg.newFolder; g('sTheme').value = cfg.theme;
+  const upd = () => { g('ghF').hidden = g('sMode').value !== 'github'; g('sImp').hidden = !(isGH() && hasLocal); };
+  g('sMode').onchange = upd; upd();
+  g('sZip').onclick = exportZip;
+  g('sImp').onclick = () => {
+    const loc = LS.get('nv_local', {}); let n = 0;
+    for (const p in loc) if (!notes[p]) { notes[p] = { content: loc[p].content, sha: null, dirty: true }; schedulePush(p, 0); n++; }
+    rebuildIndex(); renderAll(); persistSoon(); toast('Загружено заметок: ' + n);
+  };
+  g('sSave').onclick = async () => {
+    const nc = Object.assign({}, cfg, {
+      mode: g('sMode').value, owner: g('sOwner').value.trim(), repo: g('sRepo').value.trim().replace(/\.git$/, ''), branch: g('sBranch').value.trim() || 'main',
+      token: g('sToken').value.trim(), newFolder: g('sFolder').value.trim().replace(/^\/+|\/+$/g, ''), theme: g('sTheme').value
+    });
+    LS.set('nv_welcomed', true);
+    if (nc.mode === 'github') {
+      if (!nc.owner || !nc.repo || !nc.token) { toast('Заполните логин, репозиторий и токен'); return; }
+      const old = cfg; const btn = g('sSave'); btn.disabled = true; btn.textContent = 'Проверяю…';
+      try {
+        cfg = nc; const r = await gh('GET', repoPath());
+        if (r && r.permissions && r.permissions.push === false) throw new Error('У токена нет права записи (нужно Contents: Read and write)');
+      } catch (e) { cfg = old; btn.disabled = false; btn.textContent = 'Сохранить'; toast(e.status === 404 ? 'Репозиторий не найден. Проверьте имя и что токен выдан именно на него' : e.message, 7000); return; }
+      cfg = old;
+    }
+    const changedSrc = nc.mode !== cfg.mode || nc.owner !== cfg.owner || nc.repo !== cfg.repo || nc.branch !== cfg.branch || nc.token !== cfg.token;
+    if (changedSrc) persist();
+    cfg = nc; LS.set('nv_cfg', cfg); applyTheme(); m.close();
+    if (changedSrc) await switchSource(); else renderAll();
+  };
+}
+async function switchSource() {
+  Object.keys(timers).forEach(k => clearTimeout(timers[k]));
+  notes = {}; cur = null; hist = []; histPos = -1; emptyRepo = false;
+  const had = loadCache(); if (!had && !isGH()) { for (const p in SEED) notes[p] = { content: SEED[p], sha: null, dirty: false }; persist(); }
+  rebuildIndex(); setStatus(isGH() ? 'busy' : 'ok', isGH() ? 'Подключение…' : 'Локально');
+  const last = LS.get('nv_last_' + cacheKey(), null); if (last && notes[last]) openNote(last); else openFallback();
+  renderAll(); if (isGH()) await syncAll();
+}
+
+/* ===================== editor helpers ===================== */
+function insertText(t) {
+  ed.focus();
+  let ok = false; try { ok = document.execCommand && document.execCommand('insertText', false, t); } catch (e) { }
+  if (!ok) { ed.setRangeText(t, ed.selectionStart, ed.selectionEnd, 'end'); onEdit(); }
+}
+function deleteSelection() {
+  let ok = false; try { ok = document.execCommand && document.execCommand('delete'); } catch (e) { }
+  if (!ok) { ed.setRangeText('', ed.selectionStart, ed.selectionEnd, 'end'); onEdit(); }
+}
+function wrapSel(w) {
+  const s = ed.selectionStart, e = ed.selectionEnd, sel = ed.value.slice(s, e);
+  insertText(w + sel + w); if (s === e) ed.setSelectionRange(s + w.length, s + w.length);
+}
+function continueList() {
+  const v = ed.value, s = ed.selectionStart; if (s !== ed.selectionEnd) return false;
+  const ls = v.lastIndexOf('\n', s - 1) + 1; const line = v.slice(ls, s);
+  const m = line.match(/^(\s*)([-*+]|\d+\.)( \[[ xX]\])? (.*)$/); if (!m) return false;
+  if (m[4] === '') { ed.setSelectionRange(ls, s); deleteSelection(); return true; }
+  const mark = /\d/.test(m[2]) ? (parseInt(m[2], 10) + 1) + '.' : m[2];
+  insertText('\n' + m[1] + mark + (m[3] ? ' [ ]' : '') + ' '); return true;
+}
+function indentSel(back) {
+  const v = ed.value, s = ed.selectionStart, e = ed.selectionEnd;
+  if (s === e && !back) { insertText('  '); return; }
+  const ls = v.lastIndexOf('\n', s - 1) + 1; let le = v.indexOf('\n', e); if (le < 0) le = v.length;
+  const block = v.slice(ls, le); const nb = block.split('\n').map(l => back ? l.replace(/^( {1,2}|\t)/, '') : '  ' + l).join('\n');
+  ed.setSelectionRange(ls, le); insertText(nb); ed.setSelectionRange(ls, ls + nb.length);
+}
+let ac = { open: false, items: [], sel: 0, start: 0 };
+function acClose() { ac.open = false; $('#ac').hidden = true; }
+function acRender() {
+  const el = $('#ac'); el.hidden = false;
+  el.innerHTML = ac.items.map((it, i) => '<div data-i="' + i + '" class="' + (i === ac.sel ? 'sel' : '') + '">' + esc(it) + '</div>').join('');
+}
+function acUpdate() {
+  if (!cur) return; const s = ed.selectionStart; const m = ed.value.slice(0, s).match(/\[\[([^\]\n|#]*)$/);
+  if (!m) { acClose(); return; }
+  const q = m[1].toLowerCase();
+  const items = [...new Set(Object.keys(notes).map(baseName))].filter(n => !q || n.toLowerCase().includes(q))
+    .sort((a, b) => (b.toLowerCase().startsWith(q) - a.toLowerCase().startsWith(q)) || cmp(a, b)).slice(0, 8);
+  if (!items.length) { acClose(); return; }
+  ac = { open: true, items, sel: 0, start: s - m[1].length }; acRender();
+}
+function acPick() {
+  const it = ac.items[ac.sel]; if (it === undefined) return;
+  ed.setSelectionRange(ac.start, ed.selectionStart); insertText(it + ']]'); acClose();
+}
+function toggleSide() { if (isMobile()) { document.body.classList.remove('show-info'); document.body.classList.toggle('show-side'); } else document.body.classList.toggle('hide-side'); }
+function toggleInfo() { if (isMobile()) { document.body.classList.remove('show-side'); document.body.classList.toggle('show-info'); } else document.body.classList.toggle('hide-info'); }
+function searchTag(t) { $('#q').value = '#' + t; doSearch(); if (isMobile()) document.body.classList.add('show-side'); else document.body.classList.remove('hide-side'); }
+
+/* ===================== init ===================== */
+function init() {
+  ed = $('#editor');
+  const setIc = (id, n) => { $('#' + id).innerHTML = ic(n); };
+  setIc('bSide', 'menu'); setIc('bBack', 'left'); setIc('bFwd', 'right'); setIc('bSearch', 'search'); setIc('bNew', 'plus'); setIc('bNew2', 'plus');
+  setIc('bDaily', 'calendar'); setIc('bDaily2', 'calendar'); setIc('bGraph', 'graph'); setIc('bGraph2', 'graph'); setIc('bInfo', 'info'); setIc('bMore', 'more'); setIc('bSet', 'sliders');
+  if (window.innerWidth < 1100) document.body.classList.add('hide-info');
+  applyTheme(); if (window.matchMedia) { try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch (e) { } }
+
+  $('#bSide').onclick = toggleSide; $('#bInfo').onclick = toggleInfo; $('#bMode').onclick = cycleView;
+  $('#bBack').onclick = () => histGo(-1); $('#bFwd').onclick = () => histGo(1);
+  $('#bSearch').onclick = openSwitcher; $('#bNew').onclick = newNotePrompt; $('#bNew2').onclick = newNotePrompt; $('#eNew').onclick = newNotePrompt;
+  $('#bDaily').onclick = openDaily; $('#bDaily2').onclick = openDaily; $('#eDaily').onclick = openDaily;
+  $('#bGraph').onclick = openGraph; $('#bGraph2').onclick = openGraph;
+  $('#bMore').onclick = openMoreMenu; $('#bSet').onclick = () => openSettings(false);
+  $('#noteTitle').onclick = renameCurrent; $('#scrim').onclick = closeDrawers;
+  $('#q').addEventListener('input', doSearch);
+
+  $('#tree').addEventListener('click', e => {
+    const r = e.target.closest('.row'); if (!r) return;
+    if (r.dataset.dir !== undefined) { const d = r.dataset.dir; expanded.has(d) ? expanded.delete(d) : expanded.add(d); LS.set('nv_expanded', [...expanded]); renderTree(); }
+    else openNote(r.dataset.path);
+  });
+  $('#results').addEventListener('click', e => { const r = e.target.closest('[data-path]'); if (r) openNote(r.dataset.path); });
+  $('#tags').addEventListener('click', e => { const b = e.target.closest('[data-tag]'); if (b) searchTag(b.dataset.tag); });
+  $('#info').addEventListener('click', e => {
+    const tg = e.target.closest('[data-tag]'); if (tg) { searchTag(tg.dataset.tag); return; }
+    const r = e.target.closest('.row'); if (!r) return;
+    if (r.dataset.path) openNote(r.dataset.path);
+    else if (r.dataset.new) createFromTitle(r.dataset.new);
+    else if (r.dataset.line !== undefined) {
+      const line = +r.dataset.line; const before = ed.value.split('\n').slice(0, line).join('\n').length + (line ? 1 : 0);
+      if (curView() !== 'preview') { ed.focus(); ed.setSelectionRange(before, before); const lh = parseFloat(getComputedStyle(ed).lineHeight) || 27; ed.scrollTop = Math.max(0, line * lh - 60); }
+      const hs = $$('h1,h2,h3,h4,h5,h6', $('#preview')); const k = ed.value.split('\n').slice(0, line + 1).filter(l => /^#{1,6}\s/.test(l)).length - 1;
+      if (hs[k] && hs[k].scrollIntoView) hs[k].scrollIntoView({ block: 'start' });
+      if (isMobile()) closeDrawers();
+    }
+  });
+  $('#preview').addEventListener('click', e => {
+    const wl = e.target.closest('a.wl'); const tg = e.target.closest('a.tag');
+    if (wl) { e.preventDefault(); const t = wl.dataset.t; if (!t) return; const r = resolveLink(t); if (r) openNote(r); else createFromTitle(t); }
+    else if (tg) { e.preventDefault(); searchTag(tg.dataset.tag); }
+  });
+  $('#preview').addEventListener('change', e => {
+    const c = e.target.closest('input.task'); if (!c || c.dataset.line === undefined) return;
+    const lines = ed.value.split('\n'); const i = +c.dataset.line; if (lines[i] === undefined) return;
+    lines[i] = lines[i].replace(/\[( |x|X)\]/, c.checked ? '[x]' : '[ ]'); ed.value = lines.join('\n'); onEdit(); updatePreview();
+  });
+  $('#ac').addEventListener('mousedown', e => { e.preventDefault(); const d = e.target.closest('[data-i]'); if (d) { ac.sel = +d.dataset.i; acPick(); } });
+  ed.addEventListener('input', onEdit);
+  ed.addEventListener('click', acClose);
+  ed.addEventListener('blur', () => setTimeout(acClose, 150));
+  ed.addEventListener('keydown', e => {
+    if (e.isComposing) return;
+    if (ac.open) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); ac.sel = (ac.sel + (e.key === 'ArrowDown' ? 1 : ac.items.length - 1)) % ac.items.length; acRender(); return; }
+      if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); acPick(); return; }
+      if (e.key === 'Escape') { acClose(); return; }
+    }
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && e.key.toLowerCase() === 'b') { e.preventDefault(); wrapSel('**'); }
+    else if (mod && e.key.toLowerCase() === 'i') { e.preventDefault(); wrapSel('*'); }
+    else if (e.key === 'Tab') { e.preventDefault(); indentSel(e.shiftKey); }
+    else if (e.key === 'Enter' && !e.shiftKey && !mod) { if (continueList()) e.preventDefault(); }
+  });
+  document.addEventListener('keydown', e => {
+    const mod = e.ctrlKey || e.metaKey; const k = (e.key || '').toLowerCase();
+    if (mod && (k === 'o' || k === 'k') && !e.shiftKey && !e.altKey) { e.preventDefault(); if (!$('.modal')) openSwitcher(); }
+    else if (mod && k === 's') { e.preventDefault(); persist(); if (isGH()) { for (const p in notes) if (notes[p].dirty) schedulePush(p, 0); } toast('Сохранено'); }
+  });
+  window.addEventListener('beforeunload', e => { persist(); if (anyDirty()) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('online', () => syncAll());
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && isGH() && !pendingOps && !anyDirty()) syncAll(); });
+  setInterval(() => { if (!document.hidden && isGH() && !pendingOps && !anyDirty()) syncAll(); }, 60000);
+  window.addEventListener('resize', applyView);
+
+  const had = loadCache();
+  if (!had && !isGH()) { for (const p in SEED) notes[p] = { content: SEED[p], sha: null, dirty: false }; persist(); }
+  rebuildIndex(); setStatus(isGH() ? 'busy' : 'ok', isGH() ? 'Подключение…' : 'Локально');
+  const last = LS.get('nv_last_' + cacheKey(), null);
+  if (last && notes[last]) openNote(last); else openFallback();
+  renderAll();
+  if (isGH()) { if (cfg.token) syncAll(); else openSettings(false); }
+  else if (!LS.get('nv_welcomed', false)) openSettings(true);
+}
+init();
+</script>
+</body>
+</html>
